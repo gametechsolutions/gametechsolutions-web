@@ -866,6 +866,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location.href = "/consolas/ps4/";
     return;
   }
+  // PS4: después de validar el precio, guardar la capacidad en formato canónico.
+  // Conserva usableGB, juegos y el resto del contexto.
+  if (ctx.console.code === "PS4" && ctx.storage) {
+    const label = window.GTSServicePricing.normalizeStorageLabel(ctx.storage.label);
+    if (label) ctx.storage = { ...ctx.storage, label };
+  }
   ctx.pricing = pricing;
   saveContext(ctx);
 

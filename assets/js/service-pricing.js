@@ -3,6 +3,11 @@
   'use strict';
   const storageIds = new Set(['games_only', 'storage_with_games', 'hdd_ofw_install']);
   const isPrice = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  // El catálogo anterior puede guardar "500 GB GB". Solo admite unidades GB repetidas.
+  function normalizeStorageLabel(value) {
+    const match = String(value ?? '').trim().match(/^(\d+)\s*GB(?:\s+GB)*$/i);
+    return match ? `${match[1]} GB` : null;
+  }
   function calculate(ctx, consoleData) {
     const map = new Map((consoleData?.services || []).map(s => [s.id, s]));
     const ids = [...new Set(ctx.services || [])];
@@ -35,8 +40,7 @@
       }
       if (s.requiresStorage || storageIds.has(id)) {
         const mode = s.storageMode || ({games_only:'client',storage_with_games:'provided',hdd_ofw_install:'provided_ofw'})[id];
-        const match = String(ctx.storage?.label || '').trim().match(/^(\d+)\s*GB$/i);
-        const size = match?.[1];
+        const size = normalizeStorageLabel(ctx.storage?.label)?.split(' ')[0];
         const opt = size && consoleData?.storageOptions?.[mode]?.sizes?.[size];
         const price = mode === 'client' ? s.priceByStorage?.[size] : opt?.price;
         if (opt && isPrice(price)) {
@@ -64,5 +68,5 @@
       calculatedAt: new Date().toISOString()
     };
   }
-  window.GTSServicePricing = Object.freeze({calculate});
+  window.GTSServicePricing = Object.freeze({calculate, normalizeStorageLabel});
 })();
