@@ -557,8 +557,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getFirmwareSection(service, serviceCard) {
     let section = document.getElementById("firmwareSection");
-    const inlinePanel = CONSOLE_CONFIG.code === "PS5" &&
-      service.id === "jailbreak_install";
+    const inlinePanel =
+      (CONSOLE_CONFIG.code === "PS5" && service.id === "jailbreak_install") ||
+      (CONSOLE_CONFIG.code === "PS4" && service.id === "goldhen_install");
 
     if (!section) {
       section = document.createElement("section");
@@ -569,7 +570,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       ? "firmware-panel hidden"
       : "model-variant-card card hidden";
 
-    // En PS5, el panel ocupa una fila propia justo después de Jailbreak.
+    // El panel ocupa una fila propia justo después del servicio correspondiente.
     const anchor = inlinePanel ? serviceCard : servicesContainer;
     anchor.insertAdjacentElement("afterend", section);
 
