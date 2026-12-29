@@ -9,9 +9,10 @@
   <link rel="icon" type="image/png" href="/assets/img/favicon.png" />
   <link rel="stylesheet" href="/styles/theme-base.css" />
   <link rel="stylesheet" href="/styles/components.css" />
+  <link rel="stylesheet" href="/styles/solicitud-v3.css" />
 </head>
 
-<body>
+<body class="gts-request-v3">
   <!-- HEADER -->
   <div id="header-container"></div>
 
@@ -110,7 +111,7 @@
           </label>
           <input id="clientName" class="form-input" type="text" placeholder="Ej. Juan Pérez" autocomplete="name" />
           <p class="form-hint">
-            Lo usaremos para identificar tu solicitud en WhatsApp.
+            Lo usaremos para identificar tu solicitud y coordinar el servicio.
           </p>
         </div>
 
@@ -141,13 +142,31 @@
           </p>
         </div>
 
-        <!-- ✅ wrapper centrador -->
-        <div class="whatsapp-cta">
-          <button class="btn cta-primary" id="sendBtn">
-            📲 Contactar por WhatsApp
+        <!-- Registro y contacto: dos acciones independientes -->
+        <div class="whatsapp-cta" id="requestActions">
+          <button type="button" class="btn cta-primary" id="sendBtn" disabled>
+            Confirmar solicitud →
           </button>
-
-          <p class="cta-hint">Serás redirigido a WhatsApp.</p>
+          <p class="cta-hint" id="requestHint">Registra tu selección y después continúa por WhatsApp para coordinar el servicio.</p>
+          <p id="requestStatus" class="gts-request-status hidden" role="status" aria-live="polite"></p>
+          <div id="requestReceipt" class="gts-request-receipt hidden" aria-labelledby="receiptTitle">
+            <div class="gts-receipt-heading">
+              <span class="gts-receipt-check" aria-hidden="true">✓</span>
+              <h3 id="receiptTitle" tabindex="-1">¡Solicitud registrada!</h3>
+              <p id="receiptDescription">Tu información se guardó correctamente. Falta coordinar el servicio por WhatsApp.</p>
+            </div>
+            <div class="gts-receipt-id">
+              <span>Folio de solicitud</span>
+              <strong id="receiptID">—</strong>
+              <button type="button" class="btn" id="copyRequestID">Copiar folio</button>
+            </div>
+            <p class="gts-receipt-total">Total estimado <strong id="receiptTotal">—</strong></p>
+            <a id="whatsappLink" class="btn gts-whatsapp-link" rel="noreferrer">Continuar por WhatsApp →</a>
+            <p>Si WhatsApp no abre, copia el mensaje y envíalo desde la aplicación.</p>
+            <button type="button" class="btn gts-copy-message" id="copyWhatsAppMessage">Copiar mensaje</button>
+            <textarea id="whatsappMessage" class="form-input hidden" aria-label="Mensaje de WhatsApp" readonly rows="6"></textarea>
+            <p id="copyStatus" role="status" aria-live="polite"></p>
+          </div>
         </div>
       </section>
 

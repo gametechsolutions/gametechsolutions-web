@@ -1,0 +1,37 @@
+/* GTS V3.2 — estilos exclusivos de /solicitud/. */
+.gts-request-v3 #requestActions { margin: 24px auto 0; width: min(100%, 620px); gap: 12px; }
+.gts-request-v3 #sendBtn.cta-primary {
+  width: min(100%, 420px) !important; min-width: 0; min-height: 48px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-color) 82%, white), #6c63ff);
+  border: 0; color: #08101e; font-weight: 850; white-space: normal;
+}
+.gts-request-v3 #sendBtn:disabled, .gts-request-v3 #newSelectionBtn:disabled { opacity: .55; cursor: not-allowed; transform: none; filter: none; }
+.gts-request-v3 .gts-request-status {
+  width: 100%; padding: 12px 14px; margin: 0; border-radius: 14px;
+  border: 1px solid var(--border); color: var(--text); background: var(--surface); overflow-wrap: break-word;
+}
+.gts-request-v3 .gts-request-status[data-kind="error"] { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.gts-request-v3 .gts-request-status[data-kind="warning"] { border-color: color-mix(in srgb, var(--warning) 40%, var(--border)); }
+.gts-request-v3 .gts-request-receipt {
+  width: 100%; min-width: 0; display: grid; gap: 14px; padding: clamp(14px, 4vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--success) 25%, var(--border)); border-radius: 22px;
+  background: radial-gradient(480px 160px at 50% 0, rgba(46,229,157,.09), transparent), var(--surface);
+  box-shadow: var(--shadow-soft); text-align: center;
+}
+.gts-request-v3 .gts-receipt-heading { display: grid; gap: 8px; justify-items: center; }
+.gts-request-v3 .gts-receipt-heading h3 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.65rem); }
+.gts-request-v3 .gts-request-receipt p { margin: 0; color: var(--muted); line-height: 1.5; }
+.gts-request-v3 .gts-receipt-check { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #163d32; color: #70f0b7; font-size: 1.5rem; font-weight: 850; }
+.gts-request-v3 .gts-receipt-id { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border); background: rgba(0,0,0,.16); border-radius: 14px; justify-items: center; }
+.gts-request-v3 .gts-receipt-id span { color: var(--muted); font-size: .88rem; }
+.gts-request-v3 #receiptID { font-size: clamp(.95rem, 3vw, 1.2rem); overflow-wrap: anywhere; max-width: 100%; user-select: all; }
+.gts-request-v3 .gts-receipt-total { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 0; }
+.gts-request-v3 #receiptTotal { color: color-mix(in srgb, var(--accent-color) 60%, white); font-size: 1.2rem; }
+.gts-request-v3 .gts-whatsapp-link { background: #25d366; color: #072016; font-weight: 850; border: none; min-height: 48px; width: 100%; white-space: normal; }
+.gts-request-v3 .gts-whatsapp-link:hover { background: #51e287; }
+.gts-request-v3 .gts-request-receipt .btn { min-height: 44px; min-width: 0; max-width: 100%; white-space: normal; }
+.gts-request-v3 .gts-copy-message { width: 100%; }
+.gts-request-v3 #copyStatus:empty { display: none; }
+.gts-request-v3 #whatsappMessage { min-width: 0; resize: vertical; overflow-wrap: break-word; text-align: left; }
+.gts-request-v3 #summary-id { overflow-wrap: anywhere; }
+@media (max-width: 420px) { .gts-request-v3 .gts-receipt-total { display: grid; justify-content: center; gap: 2px; } }

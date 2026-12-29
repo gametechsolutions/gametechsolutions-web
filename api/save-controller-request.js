@@ -1,3 +1,5 @@
+import { normalizeWebRequestKey, registerOnce } from "../lib/request-idempotency.js";
+
 function generateControllerRequestID() {
   const now = new Date();
 
@@ -81,8 +83,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const requestID =
-      normalizeControllerRequestID(body.requestID) || generateControllerRequestID();
+    const key = normalizeWebRequestKey(body.webRequestKey);
+    const normalizedID = normalizeControllerRequestID(body.requestID);
+    if (key && !normalizedID) return res.status(400).json({ ok: false, error: "Folio provisional inválido." });
+    const requestID = normalizedID || generateControllerRequestID();
 
     const fields = {
       requestID,
@@ -109,6 +113,14 @@ export default async function handler(req, res) {
       AIRTABLE_TABLE_NAME,
     )}`;
 
+    if (key) {
+      const registered = await registerOnce({
+        url: airtableUrl, token: AIRTABLE_TOKEN, key, fields, idField: "requestID",
+      });
+      return res.status(200).json({ ok: true, requestID: registered.id, reused: registered.reused });
+    }
+
+    // Compatibilidad con clientes anteriores.
     const airtableRes = await fetch(airtableUrl, {
       method: "POST",
       headers: {
@@ -151,7 +163,7 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("save-controller-request error:", error);
 
-    return res.status(500).json({
+    return res.status(error.status || 500).json({
       ok: false,
       error: error.message || "Error interno.",
     });

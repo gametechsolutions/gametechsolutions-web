@@ -480,7 +480,6 @@ function buildControllerWhatsAppMessage(service, client, requestID, controllerDa
   return `
 Hola, quiero solicitar servicio para un control.
 
-ID de solicitud: ${requestID}
 Cliente: ${client.name}
 Servicio solicitado: ${service?.name || "Servicio para control"}
 Precio mostrado en página: ${priceLabel}
@@ -493,59 +492,42 @@ Falla o detalle: ${controllerData.controllerIssue}
 
 async function initControllerContactMode() {
   const requestedService = getRequestedControllerServiceId();
-  const data = await loadControllerServicesConfig();
-  const service = findControllerService(data, requestedService);
-  const requestID = generateControllerRequestID();
-
-  renderControllerContactSummary(service, requestID);
-
-  document.getElementById("controllerDetailsCard")?.classList.remove("hidden");
-  initControllerDropdowns(data);
-  updateControllerSummaryFromForm();
-
-  const sendBtn = document.getElementById("sendBtn");
-  if (sendBtn) {
-    sendBtn.onclick = async () => {
-      const name = document.getElementById("clientName").value.trim();
-
-      const client = { name };
+  const storageKey = `GTS_CONTROLLER_SUBMISSION_V3:${requestedService}`;
+  const read = () => {
+    try { return JSON.parse(localStorage.getItem(storageKey)) || null; }
+    catch { return null; }
+  };
+  const write = attempt => localStorage.setItem(storageKey, JSON.stringify(attempt));
+  const previous = read();
+  let service;
+  if (!previous) {
+    const data = await loadControllerServicesConfig();
+    service = findControllerService(data, requestedService);
+    if (!service) throw new Error("Servicio no disponible.");
+    renderControllerContactSummary(service, "—");
+    document.getElementById("controllerDetailsCard").classList.remove("hidden");
+    initControllerDropdowns(data);
+    updateControllerSummaryFromForm();
+  }
+  setupRequestSubmission({
+    read, write,
+    endpoint: "/api/save-controller-request", idField: "requestID",
+    prepare() {
+      const client = { name: document.getElementById("clientName").value.trim() };
       const controllerData = getControllerFormData();
-
-      const validationError = validateControllerRequest(client, controllerData);
-      if (validationError) {
-        alert(validationError);
-        return;
-      }
-
-      sendToWhatsApp(
-        buildControllerWhatsAppMessage(service, client, requestID, controllerData),
-      );
-
-      try {
-        const result = await saveControllerRequest(
-          service,
-          client,
-          requestID,
-          controllerData,
-        );
-
-        console.log("Solicitud de control guardada:", result);
-      } catch (error) {
-        console.warn("Error guardando solicitud de control:", error);
-
-        alert(
-          "El mensaje de WhatsApp ya se abrió, pero no se pudo guardar la solicitud en el sistema.",
-        );
-      }
-    };
-  }
-
-  const newSelectionBtn = document.getElementById("newSelectionBtn");
-  if (newSelectionBtn) {
-    newSelectionBtn.onclick = () => {
-      window.location.href = "/controles/";
-    };
-  }
+      const error = validateControllerRequest(client, controllerData);
+      if (error) throw new Error(error);
+      const requestID = generateControllerRequestID();
+      return {
+        payload: buildControllerPayload(service, client, requestID, controllerData),
+        message: buildControllerWhatsAppMessage(service, client, requestID, controllerData),
+        summary: captureRequestSummary(),
+        breakdown: [`${service.name}: ${service.priceLabel || (typeof service.price === "number" ? `$${service.price} MXN` : "Precio por definir")}`],
+        clientName: client.name,
+      };
+    },
+    reset() { localStorage.removeItem(storageKey); window.location.href = "/controles/"; },
+  });
 }
 
 /* =============================
@@ -569,19 +551,178 @@ Juegos: ${ctx.games?.count || 0}
 `.trim();
 }
 
-function sendToWhatsApp(message) {
+function whatsappURL(message) {
   const phone = "5215543613500";
-  window.open(
-    "https://wa.me/" + phone + "?text=" + encodeURIComponent(message),
-    "_blank",
-  );
+  return "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+}
+
+/* =============================
+FINALIZACIÓN — estado persistente y contacto independiente
+============================= */
+
+const REQUEST_SUMMARY_IDS = ["summary-console", "summary-model", "summary-storage", "summary-games", "summary-services", "pricingTotal"];
+
+function captureRequestSummary() {
+  return Object.fromEntries(REQUEST_SUMMARY_IDS.map(id => [id, document.getElementById(id)?.textContent || "—"]));
+}
+
+function showRequestStatus(message, kind = "info") {
+  const status = document.getElementById("requestStatus");
+  status.textContent = message;
+  status.dataset.kind = kind;
+  status.classList.toggle("hidden", !message);
+}
+
+function lockRequestInputs(locked) {
+  for (const id of ["clientName", "controllerConsole", "controllerModel", "controllerIssue"]) {
+    const field = document.getElementById(id);
+    if (field) field.disabled = locked || (id === "controllerModel" && !document.getElementById("controllerConsole").value);
+  }
+}
+
+function createRequestKey() {
+  // La fecha permanece estable aunque el reintento cruce de año.
+  return `${new Date().getFullYear()}-${crypto.randomUUID()}`;
+}
+
+async function postRequest(endpoint, payload, idField) {
+  const res = await fetch(endpoint, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || data?.ok !== true || typeof data[idField] !== "string" || !data[idField].trim()) {
+    throw Object.assign(new Error(data?.error || `Respuesta no confirmada (${res.status}).`), { status: res.status });
+  }
+  return data[idField];
+}
+
+function renderRequestReceipt(attempt, focus = false) {
+  const { id, message, summary } = attempt;
+  const finalMessage = `ID de solicitud: ${id}\n${message}`;
+  setText("summary-id", id);
+  setText("receiptID", id);
+  setText("receiptTotal", summary?.pricingTotal || "—");
+  const link = document.getElementById("whatsappLink");
+  // Enlace normal en la misma pestaña; no usa window.open ni popups.
+  link.href = whatsappURL(finalMessage);
+  const textarea = document.getElementById("whatsappMessage");
+  textarea.value = finalMessage;
+  const copy = async (value, isMessage) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setText("copyStatus", isMessage ? "Mensaje copiado." : "Folio copiado.");
+    } catch {
+      if (isMessage) {
+        textarea.classList.remove("hidden");
+        textarea.focus(); textarea.select();
+        setText("copyStatus", "Selecciona y copia el mensaje manualmente.");
+      } else {
+        setText("copyStatus", "Selecciona y copia el folio que aparece arriba.");
+      }
+    }
+  };
+  document.getElementById("copyRequestID").onclick = () => copy(id, false);
+  document.getElementById("copyWhatsAppMessage").onclick = () => copy(finalMessage, true);
+  document.getElementById("requestReceipt").classList.remove("hidden");
+  document.getElementById("sendBtn").classList.add("hidden");
+  document.getElementById("requestHint").classList.add("hidden");
+  showRequestStatus("");
+  lockRequestInputs(true);
+  if (focus) document.getElementById("receiptTitle").focus();
+}
+
+function setupRequestSubmission({ read, write, endpoint, idField, prepare, reset, legacy = false }) {
+  const button = document.getElementById("sendBtn");
+  const resetButton = document.getElementById("newSelectionBtn");
+  let busy = false;
+  let attempt = read();
+  function restore(current, focus = false) {
+    if (!current) return;
+    attempt = current;
+    for (const [id, text] of Object.entries(current.summary || {})) setText(id, text);
+    document.getElementById("clientName").value = current.clientName || "";
+    if (Array.isArray(current.breakdown)) renderPricingBreakdown(current.breakdown);
+    // No se editan datos de una petición cuyo resultado puede ser incierto.
+    lockRequestInputs(true);
+    if (current.state === "registered") renderRequestReceipt(current, focus);
+    else {
+      button.disabled = false;
+      button.textContent = "Reintentar registro";
+      showRequestStatus("Hay un registro pendiente de confirmación. Reintenta con la misma referencia para evitar duplicados.", "warning");
+    }
+  }
+  button.disabled = false;
+  if (attempt) restore(attempt);
+  if (legacy && !attempt) {
+    button.disabled = true;
+    showRequestStatus("Esta selección pertenece al flujo anterior. No se reenviará automáticamente. Si necesitas otra solicitud, inicia una nueva selección.", "warning");
+  }
+  resetButton.onclick = () => {
+    if (busy) return;
+    let current;
+    try { current = read() || attempt; } catch { window.location.reload(); return; }
+    const question = current?.state === "pending"
+      ? "El registro anterior podría haberse guardado. ¿Abandonar este reintento e iniciar una selección distinta?"
+      : "¿Iniciar nueva selección?";
+    if (confirm(question)) reset();
+  };
+  button.onclick = async () => {
+    if (busy || (legacy && !attempt)) return;
+    busy = true; button.disabled = true; resetButton.disabled = true;
+    const submit = async () => {
+      try {
+        attempt = read() || attempt;
+        if (attempt?.state === "registered") { restore(attempt, true); return; }
+        if (!attempt) {
+          const draft = prepare();
+          const key = createRequestKey();
+          const next = { ...draft, state: "pending", key, payload: { ...draft.payload, webRequestKey: key } };
+          // Si no se puede guardar la referencia, no se inicia la petición.
+          write(next);
+          attempt = next;
+        }
+        restore(attempt);
+        lockRequestInputs(true);
+        button.disabled = true;
+        button.textContent = "Registrando…";
+        showRequestStatus("Guardando tu solicitud…");
+        const id = await postRequest(endpoint, attempt.payload, idField);
+        const { payload, ...receipt } = attempt;
+        const completed = { ...receipt, state: "registered", id };
+        // El éxito se muestra solo después de una respuesta válida de la API.
+        write(completed);
+        attempt = completed;
+        renderRequestReceipt(attempt, true);
+      } catch (error) {
+        console.warn("Registro no confirmado:", error);
+        button.textContent = attempt ? "Reintentar registro" : "Confirmar solicitud →";
+        showRequestStatus(attempt
+          ? (error.status === 409
+              ? "La referencia requiere revisión manual. Conserva esta selección y contacta con GameTechSolutions antes de volver a registrarla."
+              : "No pudimos confirmar el registro. Tus datos se conservaron; reintenta con la misma referencia.")
+          : (error.message || "No se pudo preparar la solicitud."), "error");
+      }
+    };
+    try {
+      // También coordina dos pestañas del mismo origen cuando Web Locks está disponible.
+      if (navigator.locks?.request) await navigator.locks.request(`GTS:${endpoint}`, submit);
+      else await submit();
+    } catch (error) {
+      console.warn("Registro no iniciado:", error);
+      showRequestStatus("No se pudo iniciar el registro. Inténtalo nuevamente.", "error");
+    } finally {
+      busy = false; resetButton.disabled = false;
+      button.disabled = attempt?.state === "registered";
+    }
+  };
 }
 
 /* =============================
 AIRTABLE
 ============================= */
 
-async function saveControllerRequest(service, client, requestID, controllerData) {
+function buildControllerPayload(service, client, requestID, controllerData) {
   const priceLabel = service?.priceLabel || (
     typeof service?.price === "number"
       ? `$${service.price} MXN`
@@ -605,38 +746,10 @@ async function saveControllerRequest(service, client, requestID, controllerData)
     controllerIssue: controllerData.controllerIssue,
   };
 
-  const res = await fetch("/api/save-controller-request", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const raw = await res.text();
-
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    data = raw;
-  }
-
-  if (!res.ok) {
-    console.error("save-controller-request error full:", data);
-
-    const details =
-      typeof data === "string"
-        ? data
-        : JSON.stringify(data, null, 2);
-
-    throw new Error(details);
-  }
-
-  return data;
+  return payload;
 }
 
-async function saveToAirtable(ctx) {
+function buildSelectionPayload(ctx) {
   const { hasGameService, hasNonGameService, requestType } = getRequestFlags(ctx);
 
   const gamesList = hasGameService ? (ctx.games?.list || []) : [];
@@ -749,31 +862,56 @@ async function saveToAirtable(ctx) {
     }
   }
 
-  const res = await fetch("/api/save-selection", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
+  return payload;
+}
+
+function selectionSignature(ctx) {
+  const { selectionID, ...games } = ctx.games || {};
+  return JSON.stringify([ctx.console?.code, ctx.model, ctx.services, ctx.storage, ctx.firmware, games]);
+}
+
+function consoleSubmissionOptions(ctx, pricing) {
+  const signature = selectionSignature(ctx);
+  const flowStamp = ctx.meta?.createdAt;
+  const assertFlow = latest => {
+    if (latest.console?.code !== ctx.console?.code || latest.meta?.createdAt !== flowStamp) {
+      throw new Error("La selección cambió en otra pestaña. Recarga la página.");
+    }
+  };
+  return {
+    read: () => { const latest = loadContext(); assertFlow(latest); return latest.submission || null; },
+    write(attempt) {
+      const latest = loadContext();
+      assertFlow(latest);
+      latest.submission = attempt;
+      latest.clientName = attempt.clientName;
+      if (attempt.state === "registered") {
+        if (attempt.signature === selectionSignature(latest)) {
+          latest.games = latest.games || {};
+          latest.games.selectionID = attempt.id;
+        }
+        latest.status = "finalized";
+      }
+      saveContext(latest);
     },
-    body: JSON.stringify(payload),
-  });
-
-  const raw = await res.text();
-
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    data = raw;
-  }
-
-  if (!res.ok) {
-    console.error("save-selection error:", data);
-    throw new Error(
-      typeof data === "string" ? data : JSON.stringify(data, null, 2),
-    );
-  }
-
-  return data;
+    endpoint: "/api/save-selection", idField: "selectionID",
+    prepare() {
+      if (selectionSignature(loadContext()) !== signature) throw new Error("La selección cambió. Recarga esta página antes de confirmar.");
+      const name = document.getElementById("clientName").value.trim();
+      if (!name) throw new Error("Ingresa tu nombre.");
+      ctx.clientName = name;
+      return {
+        signature,
+        payload: buildSelectionPayload(ctx),
+        message: buildWhatsAppMessage(ctx, pricing, { name }),
+        summary: captureRequestSummary(),
+        breakdown: pricing.breakdown,
+        clientName: name,
+      };
+    },
+    reset() { localStorage.removeItem(CONTEXT_KEY); window.location.href = "/"; },
+    legacy: ctx.status === "finalized" && !ctx.submission,
+  };
 }
 
 /* =============================
@@ -795,6 +933,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   let ctx = loadContext();
+  if (ctx.submission) {
+    setupRequestSubmission(consoleSubmissionOptions(ctx, ctx.pricing));
+    return;
+  }
+  if (ctx.clientName) document.getElementById("clientName").value = ctx.clientName;
 
   // El selectionID definitivo ahora lo genera el backend
   ctx.games = ctx.games || {};
@@ -837,8 +980,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     throw lastError || new Error("No se pudo cargar services.json.");
   }
 
-  const servicesData = await loadServicesConfig();
-  const consoleData = servicesData[ctx.console.code];
+  let consoleData;
+  try {
+    const servicesData = await loadServicesConfig();
+    consoleData = servicesData[ctx.console.code];
+    if (!Array.isArray(consoleData?.services)) throw new Error("Consola no disponible.");
+  } catch (error) {
+    console.warn("Configuración no disponible:", error);
+    showRequestStatus("No se pudo cargar la información del servicio. Recarga la página para reintentar.", "error");
+    document.getElementById("newSelectionBtn").onclick = () => { if (confirm("¿Iniciar nueva selección?")) { localStorage.removeItem(CONTEXT_KEY); window.location.href = "/"; } };
+    return;
+  }
 
   servicesCatalog = {};
   consoleData.services.forEach((s) => {
@@ -877,42 +1029,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   renderSummary(ctx, servicesCatalog, pricing);
 
-  document.getElementById("sendBtn").onclick = async () => {
-    const name = document.getElementById("clientName").value.trim();
-    if (!name) {
-      alert("Ingresa tu nombre.");
-      return;
-    }
-
-    ctx.clientName = name;
-    saveContext(ctx);
-
-    sendToWhatsApp(
-      buildWhatsAppMessage(ctx, pricing, {
-        name,
-      }),
-    );
-
-    try {
-      const result = await saveToAirtable(ctx);
-
-      if (result?.selectionID) {
-        ctx.games = ctx.games || {};
-        ctx.games.selectionID = result.selectionID;
-      }
-    } catch (e) {
-      console.warn("Airtable error:", e);
-      alert(`Error al guardar en Airtable:\n${e.message}`);
-    }
-
-    ctx.status = "finalized";
-    saveContext(ctx);
-  };
-
-  document.getElementById("newSelectionBtn").onclick = () => {
-    if (confirm("¿Iniciar nueva selección?")) {
-      localStorage.removeItem(CONTEXT_KEY);
-      window.location.href = "/";
-    }
-  };
+  setupRequestSubmission(consoleSubmissionOptions(ctx, pricing));
 });

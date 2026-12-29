@@ -1,3 +1,5 @@
+import { normalizeWebRequestKey, stableSelectionID, registerOnce } from "../lib/request-idempotency.js";
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -99,6 +101,7 @@ export default async function handler(req, res) {
   try {
     const {
       selectionID, // se ignora, el backend genera el definitivo
+      webRequestKey,
       clientName,
       clientPhone,
       clientEmail,
@@ -146,7 +149,10 @@ export default async function handler(req, res) {
         : "SVC";
 
     // Se mantiene esta lógica por compatibilidad con la transfer tool actual
-    const finalSelectionID = generateUniqueSelectionID(consoleCode, hasGames);
+    const key = normalizeWebRequestKey(webRequestKey);
+    const finalSelectionID = key
+      ? stableSelectionID(consoleCode, hasGames, key)
+      : generateUniqueSelectionID(consoleCode, hasGames);
 
     const fields = {
       selectionID: finalSelectionID,
@@ -246,6 +252,15 @@ export default async function handler(req, res) {
       }
     }
 
+    if (key) {
+      const registered = await registerOnce({
+        url: `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/Selections`,
+        token: process.env.AIRTABLE_TOKEN, key, fields, idField: "selectionID",
+      });
+      return res.status(200).json({ ok: true, selectionID: registered.id, requestType, reused: registered.reused });
+    }
+
+    // Compatibilidad con versiones anteriores que todavía no envían webRequestKey.
     const airtableRes = await fetch(
       `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/Selections`,
       {
@@ -274,8 +289,8 @@ export default async function handler(req, res) {
       requestType,
     });
   } catch (err) {
-    return res.status(500).json({
-      error: "Unhandled server error",
+    return res.status(err.status || 500).json({
+      error: err.status ? err.message : "Unhandled server error",
       message: err.message,
     });
   }
