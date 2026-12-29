@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const ctxAPI = window.GTSContext;
+  let configuratorV3 = null;
 
   /* =============================
       TÍTULO + TEXTOS
@@ -583,9 +584,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     section.classList.add("hidden");
     section.innerHTML = "";
+    configuratorV3?.refresh();
   }
 
-  function renderFirmwareSelector(service, serviceCard, onCompatible) {
+  function renderFirmwareSelector(service, serviceCard, onCompatible, { editing = false } = {}) {
     const section = getFirmwareSection(service, serviceCard);
     const isGoldHEN = service.id === "goldhen_install";
     const firmwareHelp = service.firmwareHelp || (isGoldHEN
@@ -654,8 +656,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     select.onchange = updateWarning;
     accepted.onchange = updateConfirmation;
-    section.querySelector("#cancelFirmwareBtn").onclick = hideFirmwareSection;
+    section.querySelector("#cancelFirmwareBtn").onclick = () => {
+      hideFirmwareSection();
+      if (editing) serviceCard.querySelector(".gts-v3-edit-firmware")?.focus();
+    };
+    if (editing) select.value = ctxAPI.load().firmware?.optionId || "";
     updateWarning();
+    configuratorV3?.refresh();
+    if (editing) select.focus();
 
     confirmBtn.onclick = () => {
       const selectedOption = findOption();
@@ -689,6 +697,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       hideFirmwareSection();
       onCompatible();
+      if (editing) serviceCard.querySelector(".gts-v3-edit-firmware")?.focus();
     };
   }
 
@@ -973,6 +982,10 @@ document.addEventListener("DOMContentLoaded", async () => {
               if (otherBtn) {
                 otherBtn.textContent = "+";
                 otherBtn.setAttribute("aria-pressed", "false");
+                if (configuratorV3) {
+                  const otherService = services.find(s => s.id === id);
+                  if (otherService) otherBtn.setAttribute("aria-label", `Agregar ${otherService.name}`);
+                }
                 otherBtn.closest(".service-row")?.classList.remove("selected", "active");
               }
             }
@@ -1003,7 +1016,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     card.addEventListener("click", (event) => {
       if (
         event.target.closest(".service-info-btn") ||
-        event.target.closest(".service-toggle-btn")
+        event.target.closest(".service-toggle-btn") ||
+        event.target.closest(".gts-v3-service-detail")
       ) {
         return;
       }
@@ -1036,15 +1050,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function updateStorageUI() {
     const ctx = ctxAPI.load();
-
     storageOptions.innerHTML = "";
     storageSection.style.display = "none";
 
-    if (!needsStorage(ctx)) return;
+    if (!needsStorage(ctx)) {
+      configuratorV3?.refresh();
+      return;
+    }
 
     const mode = getStorageMode(ctx.services);
     const storageConfig = consoleServices.storageOptions?.[mode];
-    if (!storageConfig?.sizes) return;
+    if (!storageConfig?.sizes) {
+      configuratorV3?.refresh();
+      return;
+    }
 
     const selectedStorageService = services.find((service) => {
       return ctx.services?.includes(service.id) && service.storageMode === mode;
@@ -1102,6 +1121,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         label.classList.add("selected");
       }
 
+      // En V3, volver a pulsar la capacidad actual confirma y pliega sin borrar juegos.
+      input.onclick = () => {
+        if (configuratorV3 && ctxAPI.load().storage?.label === `${size} GB`) {
+          configuratorV3.refresh({ storageConfirmed: true });
+        }
+      };
+
       input.onchange = () => {
         // 🧹 Quitar selección visual previa
         document
@@ -1120,10 +1146,12 @@ document.addEventListener("DOMContentLoaded", async () => {
           pricing: null,
           status: "draft"
         });
+        configuratorV3?.refresh({ storageConfirmed: true });
       };
 
       storageOptions.appendChild(label);
     });
+    configuratorV3?.refresh();
   }
 
   updateStorageUI();
@@ -1133,6 +1161,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           ============================== */
 
   document.getElementById("continueBtn").onclick = () => {
+    if (configuratorV3 && !configuratorV3.refresh()) return;
     if (!validateBeforeContinue()) return;
 
     const ctx = ctxAPI.load();
@@ -1140,4 +1169,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       ? CONSOLE_CONFIG.catalogPath
       : "/solicitud/";
   };
+
+  // Piloto opt-in: solo PS4 cuando se carga el módulo V3.
+  if (CONSOLE_CONFIG.code === "PS4" && window.GTSConfiguratorV3) {
+    configuratorV3 = window.GTSConfiguratorV3.init({
+      ctxAPI,
+      consoleData: consoleServices,
+      editFirmware(service, card) {
+        renderFirmwareSelector(service, card, () => {
+          ctxAPI.save({ pricing: null, status: "draft" });
+          updateStorageUI();
+        }, { editing: true });
+      }
+    });
+  }
 });

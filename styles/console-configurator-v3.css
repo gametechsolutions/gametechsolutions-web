@@ -1,0 +1,121 @@
+/* GTS Configurador V3 — estilos opt-in, sin cambios al resto de consolas */
+.gts-v3-page .console-hero {padding:clamp(16px,2.3vw,26px);margin-bottom:24px;}
+.gts-v3-page .console-hero h2 {margin:0 0 6px;}
+.gts-configurator-v3 {display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,32%);gap:24px;align-items:start;}
+.gts-v3-main {min-width:0;display:grid;gap:26px;}
+.gts-v3-main > section {margin:0;min-width:0;animation:none;padding:0;}
+.gts-v3-main > section + section::before {content:none;}
+.gts-v3-main > section > h2 {display:flex;align-items:center;gap:10px;font-size:clamp(1.15rem,2vw,1.5rem);margin:0 0 16px;}
+.gts-v3-step-number {font-size:.83rem;font-weight:900;color:color-mix(in srgb,var(--accent-color) 80%,white);}
+.gts-v3-main #modelsContainer {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;}
+.gts-v3-main #modelsContainer .model-choice {width:100%;max-width:none;min-height:0;padding:12px;gap:10px;grid-template-columns:1fr;align-content:start;transform:none;}
+.gts-v3-main #modelsContainer .model-card-media {min-height:0;height:clamp(92px,12vw,150px);}
+.gts-v3-main #modelsContainer .model-card .identify-img {width:100%;height:100%;max-height:150px;object-fit:contain;}
+.gts-v3-main #modelsContainer .model-card h3 {font-size:clamp(.87rem,1.25vw,1rem);text-align:center;line-height:1.25;}
+.gts-v3-main #modelsContainer .model-card-body {justify-items:center;}
+.gts-v3-main #modelsContainer .model-choice.selected {transform:none;}
+.gts-v3-main #modelsContainer .model-choice.selected::after {width:24px;height:24px;top:8px;right:8px;}
+.gts-v3-main #servicesContainer.cards-grid {width:100%;max-width:none;margin:0;}
+.gts-v3-main #servicesContainer .service-row-main {padding:12px;gap:10px;}
+.gts-v3-main #servicesContainer .service-row-copy h3 {font-size:.95rem;}
+.gts-v3-main #servicesContainer .service-price-note {font-size:.68rem;}
+.gts-v3-main #storageOptions.disk-selector {width:100%;max-width:none;margin:0;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;}
+.gts-v3-main #storageOptions .disk-option {min-width:0;width:100%;box-sizing:border-box;position:relative;}
+.gts-v3-summary {box-sizing:border-box;position:sticky;top:var(--gts-v3-sticky-top,90px);min-width:0;max-height:calc(100dvh - var(--gts-v3-sticky-top,90px) - 20px);overflow:auto;display:grid;gap:14px;padding:20px;border:1px solid color-mix(in srgb,var(--accent-color) 24%,var(--border));border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent-color) 8%,var(--bg-2,#141925)),var(--bg-2,#141925));box-shadow:var(--glow);}
+.gts-v3-summary-head {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.gts-v3-summary-head h2 {margin:0;font-size:1.2rem;}
+.gts-v3-summary-head h2::after {display:none;}
+.gts-v3-expand {display:none;}
+.gts-v3-details {display:grid;gap:13px;min-width:0;}
+.gts-v3-model {display:grid;gap:4px;padding:12px 0;border-block:1px solid var(--border);}
+.gts-v3-model span,.gts-v3-line small,.gts-v3-total span,.gts-v3-total small,.gts-v3-footnote,.gts-v3-empty {color:var(--muted);font-size:.82rem;}
+.gts-v3-lines {display:grid;gap:12px;}
+.gts-v3-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;font-size:.9rem;}
+.gts-v3-line div {display:grid;gap:3px;overflow-wrap:anywhere;}
+.gts-v3-line strong {white-space:nowrap;}
+.gts-v3-total {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--border);padding-top:12px;}
+.gts-v3-total div {display:grid;gap:3px;}
+.gts-v3-total > strong {font-size:clamp(1.25rem,2vw,1.7rem);font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--accent-color) 65%,white);}
+.gts-v3-action .btn {box-sizing:border-box;width:100%;min-width:0;min-height:46px;justify-content:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent-color) 85%,white),rgba(108,99,255,.95));color:#08101e;border:0;font-weight:900;}
+.gts-v3-action .btn:disabled {opacity:.48;cursor:not-allowed;transform:none;filter:none;}
+.gts-v3-footnote,.gts-v3-empty,.gts-v3-status {margin:0;line-height:1.45;}
+.gts-v3-status {font-size:.82rem;color:var(--muted);}
+.gts-v3-status[hidden] {display:none;}
+@media(max-width:979px){
+  .gts-configurator-v3 {grid-template-columns:minmax(0,1fr);}
+  .gts-v3-summary {position:fixed;top:auto;bottom:0;left:0;right:0;z-index:997;max-height:min(75dvh,560px);border-radius:18px 18px 0 0;padding:12px max(14px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:8px;box-shadow:0 -8px 32px rgba(0,0,0,.38);}
+  .gts-v3-summary-head h2 {font-size:.92rem;}
+  .gts-v3-expand {display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--text);font:inherit;font-size:.8rem;cursor:pointer;min-height:32px;}
+  .gts-v3-summary:not(.is-expanded) .gts-v3-details,.gts-v3-summary:not(.is-expanded) .gts-v3-footnote {display:none;}
+  .gts-v3-summary.is-expanded .gts-v3-details {max-height:35dvh;overflow:auto;}
+  .gts-v3-total {padding-top:8px;}
+  .gts-v3-total > strong {font-size:1.35rem;}
+}
+@media(max-width:600px){
+  .gts-v3-main {gap:20px;}
+  .gts-v3-main #modelsContainer {grid-template-columns:1fr;gap:8px;}
+  .gts-v3-main #modelsContainer .model-choice {grid-template-columns:88px minmax(0,1fr);align-items:center;min-height:88px;padding:8px 12px;}
+  .gts-v3-main #modelsContainer .model-card-media {height:76px;}
+  .gts-v3-main #modelsContainer .model-card-body {justify-items:start;padding-right:20px;}
+  .gts-v3-main #modelsContainer .model-card h3 {text-align:left;}
+  .gts-v3-main #storageOptions.disk-selector {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .gts-v3-summary .gts-v3-action .btn {min-height:44px;}
+}
+
+/* Reserva real de la barra móvil y espacio bajo el encabezado fijo. */
+body:has(.gts-v3-page) {padding-bottom:var(--gts-v3-reserve,0px);}
+@media(min-width:980px){
+  body:has(.gts-v3-page) main {padding-top:96px;}
+}
+@media(max-width:430px){
+  .gts-v3-main #servicesContainer .service-row-main {grid-template-columns:1fr;}
+}
+.gts-v3-main #firmwareSection.firmware-panel .firmware-actions .btn {white-space:normal;}
+
+
+/* V3 PS4 — opciones contextuales. El selector original se reutiliza. */
+.gts-v3-main #servicesContainer > #storageSection.gts-v3-storage-panel {
+  box-sizing:border-box;grid-column:1/-1;min-width:0;width:100%;max-width:none;
+  margin:0;padding:16px 18px;gap:10px;
+  border:1px solid color-mix(in srgb,var(--accent-color) 22%,var(--border));
+  border-left:3px solid color-mix(in srgb,var(--accent-color) 65%,white);
+  border-radius:16px;background:rgba(0,0,0,.18);
+}
+.gts-v3-main #storageSection.gts-v3-storage-panel::before {content:none;}
+.gts-v3-main #storageSection.gts-v3-storage-panel > h2 {font-size:1rem;margin:0;display:block;}
+.gts-v3-main #storageSection.gts-v3-storage-panel > h2::after {display:none;}
+.gts-v3-main #storageSection.gts-v3-storage-panel #storageHelp {
+  margin:0;display:block!important;width:auto;padding:0;background:none;border:0;color:var(--muted);font-size:.85rem;
+}
+.gts-v3-main #storageSection.gts-v3-storage-panel #storageHelp::before {content:none;}
+.gts-v3-main #storageSection.gts-v3-storage-panel #storageOptions {
+  padding:0;border:0;background:none;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));
+}
+.gts-v3-main #storageSection.gts-v3-storage-panel .disk-option {cursor:pointer;min-height:76px;padding:12px;justify-content:flex-start;text-align:left;}
+.gts-v3-main #storageSection.gts-v3-storage-panel .disk-main {min-width:0;width:100%;}
+.gts-v3-main #storageSection.gts-v3-storage-panel .disk-main-row {display:flex;flex-wrap:wrap;gap:4px 7px;padding-right:22px;}
+.gts-v3-main #storageSection.gts-v3-storage-panel .disk-option:focus-within {outline:2px solid var(--accent-2,var(--accent-color));outline-offset:2px;}
+.gts-v3-main #servicesContainer .gts-v3-service-detail {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;
+  border-top:1px solid var(--border);margin:0 12px;padding:10px 0 12px;cursor:default;
+}
+.gts-v3-main #servicesContainer .gts-v3-service-detail[hidden] {display:none;}
+.gts-v3-service-detail > div {min-width:0;display:grid;gap:3px;overflow-wrap:anywhere;}
+.gts-v3-service-detail strong {font-size:.91rem;}
+.gts-v3-service-detail small {font-size:.76rem;color:var(--muted);line-height:1.35;}
+/* V3.1.1 — evitar que las reglas móviles de .service-row .btn ocupen toda la fila. */
+.gts-v3-main #servicesContainer .gts-v3-service-detail > .gts-v3-edit.btn {
+  width:auto;min-width:0;max-width:100%;justify-self:end;
+  font-size:.8rem;min-height:44px;padding:8px 13px;white-space:nowrap;
+}
+@media(max-width:600px) {
+  .gts-v3-main #servicesContainer > #storageSection.gts-v3-storage-panel {padding:12px;}
+  .gts-v3-main #storageSection.gts-v3-storage-panel #storageOptions {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .gts-v3-main #storageSection.gts-v3-storage-panel .disk-option {padding:10px;min-height:82px;}
+  .gts-v3-main #storageSection.gts-v3-storage-panel .disk-main-row {padding-right:19px;}
+  .gts-v3-main #storageSection.gts-v3-storage-panel .disk-option.selected::after {width:20px;height:20px;right:6px;top:6px;}
+}
+@media(max-width:350px) {
+  .gts-v3-main #storageSection.gts-v3-storage-panel #storageOptions {grid-template-columns:1fr;}
+}

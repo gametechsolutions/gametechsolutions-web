@@ -852,7 +852,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  const pricing = calculatePricing(ctx, consoleData);
+  // Piloto PS4: el configurador y la solicitud usan el mismo motor.
+  if (ctx.console.code === "PS4" && !window.GTSServicePricing) {
+    alert("No se pudo cargar el cálculo de precios. Vuelve a seleccionar tus servicios.");
+    window.location.href = "/consolas/ps4/";
+    return;
+  }
+  const pricing = ctx.console.code === "PS4"
+    ? window.GTSServicePricing.calculate(ctx, consoleData)
+    : calculatePricing(ctx, consoleData);
+  if (ctx.console.code === "PS4" && !pricing.complete) {
+    alert(pricing.issues[0] || "Completa la selección de servicios.");
+    window.location.href = "/consolas/ps4/";
+    return;
+  }
   ctx.pricing = pricing;
   saveContext(ctx);
 
