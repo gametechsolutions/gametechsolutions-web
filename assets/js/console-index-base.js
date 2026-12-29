@@ -59,6 +59,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       return false;
     }
 
+    for (const id of ctx.services) {
+      const service = services.find((item) => item.id === id);
+      if (service?.firmwareRequired && !hasConfirmedFirmware(service, ctx.firmware)) {
+        alert(`Debes confirmar un firmware compatible para ${service.name}.`);
+        return false;
+      }
+    }
+
     if (needsStorage(ctx) && !ctx.storage) {
       alert("Debes seleccionar el tamaño del almacenamiento.");
       return false;
@@ -192,6 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           },
           compatibility: null,
           services: [],
+          firmware: null,
           storage: null,
           games: null,
           pricing: null,
@@ -221,6 +230,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
         compatibility: selectedVariant.compatibility || null,
         services: [],
+        firmware: null,
         storage: null,
         games: null,
         pricing: null,
@@ -267,6 +277,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
         compatibility: null,
         services: [],
+        firmware: null,
         storage: null,
         games: null,
         pricing: null,
@@ -293,6 +304,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       },
       compatibility: model.compatibility || null,
       services: [],
+      firmware: null,
       storage: null,
       games: null,
       pricing: null,
@@ -533,6 +545,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
   }
 
+  function hasConfirmedFirmware(service, firmware) {
+    const option = service.firmwareOptions?.find((item) => item.id === firmware?.optionId);
+    return Boolean(
+      firmware?.serviceId === service.id &&
+      firmware.compatible === true &&
+      option?.compatible === true &&
+      (!option.requiresAcknowledgment || firmware.warningAccepted === true)
+    );
+  }
+
   function getFirmwareSection() {
     let section = document.getElementById("firmwareSection");
 
@@ -557,66 +579,90 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function renderFirmwareSelector(service, onCompatible) {
     const section = getFirmwareSection();
+    const isGoldHEN = service.id === "goldhen_install";
+    const firmwareHelp = service.firmwareHelp || (isGoldHEN
+      ? "Para GoldHEN, la versión 13 solo aplica si es exactamente 13.00. Si no sabes tu versión o es mayor, selecciona “No sé / otra versión”."
+      : "Selecciona la versión del software del sistema de tu consola.");
 
     section.classList.remove("hidden");
-
     section.innerHTML = `
     <label for="firmwareOptionSelect" class="form-label">
-      Firmware de tu PS4
+      Firmware de tu ${isGoldHEN ? "PS4" : CONSOLE_CONFIG.name}
     </label>
-
     <select id="firmwareOptionSelect" class="form-input">
       <option value="">Selecciona una opción</option>
-      ${service.firmwareOptions
-        .map(
-          (option) => `
-            <option value="${option.id}">
-              ${option.label}
-            </option>
-          `,
-        )
-        .join("")}
+      ${service.firmwareOptions.map((option) => `
+        <option value="${option.id}">${option.label}</option>
+      `).join("")}
     </select>
-
-    <p class="form-hint">
-      Para GoldHEN, la versión 13 solo aplica si es exactamente 13.00. Si no sabes tu versión o es mayor, selecciona “No sé / otra versión”.
-    </p>
-
-    <div class="firmware-actions">
-      <button type="button" class="btn btn-small" id="confirmFirmwareBtn">
-        Confirmar firmware
-      </button>
+    <p class="form-hint">${firmwareHelp}</p>
+    <div id="firmwareWarning" class="global-warning" style="display: none" role="status"></div>
+    <div id="firmwareAcknowledgment" style="display: none; margin: 12px 0;">
+      <label style="display: flex; align-items: flex-start; gap: 8px;">
+        <input type="checkbox" id="firmwareWarningAccepted">
+        <span>He leído y comprendo las consideraciones de estabilidad del servicio.</span>
+      </label>
     </div>
-  `;
+    <div class="firmware-actions">
+      <button type="button" class="btn btn-small" id="confirmFirmwareBtn">Confirmar firmware</button>
+      <button type="button" class="btn btn-small" id="cancelFirmwareBtn">Cancelar</button>
+    </div>
+    `;
 
     const select = section.querySelector("#firmwareOptionSelect");
     const confirmBtn = section.querySelector("#confirmFirmwareBtn");
+    const warning = section.querySelector("#firmwareWarning");
+    const acknowledgment = section.querySelector("#firmwareAcknowledgment");
+    const accepted = section.querySelector("#firmwareWarningAccepted");
+    const findOption = () => service.firmwareOptions.find((option) => option.id === select.value);
+
+    function updateConfirmation() {
+      const option = findOption();
+      confirmBtn.disabled = Boolean(option?.requiresAcknowledgment && !accepted.checked);
+    }
+
+    function updateWarning() {
+      const option = findOption();
+      accepted.checked = false;
+      warning.style.display = "none";
+      warning.innerHTML = "";
+      acknowledgment.style.display = option?.requiresAcknowledgment ? "block" : "none";
+
+      if (option?.message) {
+        const { type, title, text, note } = option.message;
+        warning.className = `global-warning gw-${type || "warning"}`;
+        warning.innerHTML = `
+          <div class="gw-inner">
+            <span class="gw-icon">⚠️</span>
+            <div class="gw-text">
+              <strong>${title}:</strong> ${text}
+              ${note ? `<div class="gw-sub">${note}</div>` : ""}
+            </div>
+          </div>`;
+        warning.style.display = "block";
+      }
+      updateConfirmation();
+    }
+
+    select.onchange = updateWarning;
+    accepted.onchange = updateConfirmation;
+    section.querySelector("#cancelFirmwareBtn").onclick = hideFirmwareSection;
+    updateWarning();
 
     confirmBtn.onclick = () => {
-      const selectedOption = service.firmwareOptions.find(
-        (option) => option.id === select.value,
-      );
-
+      const selectedOption = findOption();
       if (!selectedOption) {
-        alert("Selecciona el firmware de tu PS4.");
+        alert(`Selecciona el firmware de tu ${isGoldHEN ? "PS4" : CONSOLE_CONFIG.name}.`);
         return;
       }
-
       if (!selectedOption.compatible) {
-        ctxAPI.save({
-          firmware: {
-            serviceId: service.id,
-            optionId: selectedOption.id,
-            label: selectedOption.label,
-            compatible: false
-          },
-          status: "draft"
-        });
-
-        alert(
-          "⚠️ No se puede continuar con GoldHEN desde la página si no conoces la versión exacta o si el firmware está fuera del rango compatible. En este caso se recomienda revisión."
-        );
-
+        alert(isGoldHEN
+          ? "⚠️ No se puede continuar con GoldHEN desde la página si no conoces la versión exacta o si el firmware está fuera del rango compatible. En este caso se recomienda revisión."
+          : `⚠️ No se puede solicitar ${service.name} sin confirmar un firmware compatible. Se recomienda verificar la versión de la consola.`);
+        return;
+      }
+      if (selectedOption.requiresAcknowledgment && !accepted.checked) {
+        alert("Debes aceptar las consideraciones de estabilidad del servicio.");
         return;
       }
 
@@ -625,11 +671,14 @@ document.addEventListener("DOMContentLoaded", async () => {
           serviceId: service.id,
           optionId: selectedOption.id,
           label: selectedOption.label,
-          compatible: true
+          compatible: true,
+          ...(selectedOption.requiresAcknowledgment ? {
+            warningAccepted: true,
+            warningAcceptedAt: new Date().toISOString(),
+          } : {}),
         },
         status: "draft"
       });
-
       hideFirmwareSection();
       onCompatible();
     };
@@ -702,10 +751,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const servicesContainer = document.getElementById("servicesContainer");
-  const selectedServices = new Set(ctx.services || []);
+  const restoredCtx = ctxAPI.load();
+  const selectedServices = new Set(restoredCtx.services || []);
 
   function resetSelectedServicesUI() {
     selectedServices.clear();
+    hideFirmwareSection();
 
     document.querySelectorAll("#servicesContainer .service-row").forEach((row) => {
       row.classList.remove("selected", "active");
@@ -833,7 +884,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           });
         }
 
-        hideFirmwareSection();
+        if (needsFirmwareSelection(service)) hideFirmwareSection();
 
       } else {
         if (service.exclusiveGroup) {
@@ -877,24 +928,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (needsFirmwareSelection(service)) {
           const currentCtx = ctxAPI.load();
-          const savedFirmware = currentCtx.firmware;
-
-          const hasCompatibleFirmware =
-            savedFirmware?.serviceId === service.id &&
-            savedFirmware?.compatible === true;
+          const hasCompatibleFirmware = hasConfirmedFirmware(service, currentCtx.firmware);
 
           if (!hasCompatibleFirmware) {
             renderFirmwareSelector(service, () => {
               selectedServices.add(service.id);
               setServiceUI(true);
 
+              const latestCtx = ctxAPI.load();
               const nextServices = Array.from(selectedServices);
-              const prevMode = getStorageMode(currentCtx.services || []);
+              const prevMode = getStorageMode(latestCtx.services || []);
               const nextMode = getStorageMode(nextServices);
 
               ctxAPI.save({
                 services: nextServices,
-                storage: prevMode !== nextMode ? null : currentCtx.storage,
+                storage: prevMode !== nextMode ? null : latestCtx.storage,
                 games: null,
                 pricing: null,
                 status: "draft"

@@ -6,14 +6,24 @@
       "provided": {
         "label": "Disco duro proporcionado por GameTechSolutions",
         "sizes": {
+			"80": {
+            "usableGB": 70,
+            "price": 250.0,
+            "gamesIncluded": 15
+          },
+			"160": {
+            "usableGB": 145,
+            "price": 500.0,
+            "gamesIncluded": 30
+          },
           "500": {
             "usableGB": 460,
-            "price": 1050,
+            "price": 1300.0,
             "gamesIncluded": 100
           },
           "1000": {
             "usableGB": 926,
-            "price": 1250,
+            "price": 1650.0,
             "gamesIncluded": 200
           }
         }
@@ -125,19 +135,14 @@
       "provided": {
         "label": "Disco duro proporcionado por GameTechSolutions",
         "sizes": {
-          "160": {
-            "usableGB": 143,
-            "price": 250,
-            "gamesIncluded": 15
-          },
           "500": {
             "usableGB": 460,
-            "price": 650,
+            "price": 800,
             "gamesIncluded": 50
           },
           "1000": {
             "usableGB": 926,
-            "price": 900,
+            "price": 1100,
             "gamesIncluded": 100
           }
         }
@@ -189,8 +194,8 @@
           "120": 200,
           "250": 250,
           "320": 300,
-          "500": 250,
-          "1000": 350
+          "500": 350,
+          "1000": 400
         },
         "requires": [],
         "provides": [
@@ -255,7 +260,7 @@
         "name": "Limpieza completa con cambio de pasta térmica",
         "description": "Limpieza interna profunda con cambio de pasta térmica para mejorar temperaturas y rendimiento.",
         "category": "maintenance",
-        "price": 600,
+        "price": 800,
         "requires": [],
         "provides": [],
         "allowsGames": false,
@@ -266,7 +271,7 @@
         "name": "Revisión y diagnóstico",
         "description": "Revisión general para detectar fallas de encendido, video, disco duro o sobrecalentamiento.",
         "category": "support",
-        "price": 500,
+        "price": 600,
         "requires": [],
         "provides": [],
         "allowsGames": false,
@@ -294,7 +299,7 @@
         "sizes": {
           "32": {
             "usableGB": 29,
-            "price": 600,
+            "price": 650.0,
             "gamesIncluded": 20
           },
           "64": {
@@ -304,7 +309,7 @@
           },
           "128": {
             "usableGB": 115,
-            "price": 900,
+            "price": 900.0,
             "gamesIncluded": 80
           }
         }
@@ -316,7 +321,7 @@
         "name": "Instalación PicoBoot",
         "description": "Instalación de PicoBoot",
         "category": "mod",
-        "price": 350,
+        "price": 350.0,
         "requires": [],
         "provides": [
           "picoboot"
@@ -430,7 +435,7 @@
       {
         "id": "games_only",
         "name": "Carga de juegos",
-        "description": "Carga de juegos en la microSD del cliente.",
+        "description": "Carga de juegos en la microSD del cliente. Requiere R4",
         "category": "games",
         "priceByStorage": {
           "16": 200,
@@ -449,7 +454,7 @@
       {
         "id": "storage_with_games",
         "name": "microSD con juegos",
-        "description": "microSD con juegos seleccionados.",
+        "description": "microSD con juegos seleccionados. Requiere R4",
         "category": "storage",
         "requires": [],
         "provides": [
@@ -493,12 +498,12 @@
           },
           "128": {
             "usableGB": 115,
-            "price": 550,
+            "price": 700,
             "gamesIncluded": 40
           },
           "256": {
             "usableGB": 230,
-            "price": 900,
+            "price": 1000,
             "gamesIncluded": 80
           }
         }
@@ -546,10 +551,10 @@
         "description": "Carga de juegos en USB del cliente.",
         "category": "games",
         "priceByStorage": {
-          "64": 100,
-          "128": 200,
-          "256": 350,
-          "32": 100
+          "64": 250,
+          "128": 400,
+          "256": 550,
+          "32": 200
         },
         "requires": [],
         "provides": [
@@ -619,8 +624,8 @@
         "category": "mod",
         "priceByModel": {
           "lite": 400,
-          "core": 450,
-          "oled": 400
+          "core": 500,
+          "oled": 600
         },
         "requires": [],
         "provides": [
@@ -790,23 +795,13 @@
           },
           "128": {
             "usableGB": 115,
-            "price": 550,
+            "price": 750,
             "gamesIncluded": 40
           },
           "256": {
             "usableGB": 230,
-            "price": 850,
+            "price": 1000,
             "gamesIncluded": 80
-          },
-          "500": {
-            "usableGB": 460,
-            "price": 750,
-            "gamesIncluded": 150
-          },
-          "1000": {
-            "usableGB": 926,
-            "price": 950,
-            "gamesIncluded": 300
           }
         }
       }
@@ -901,7 +896,7 @@
           },
           "1000": {
             "usableGB": 926,
-            "price": 700,
+            "price": 750.0,
             "gamesIncluded": 60
           }
         }
@@ -953,7 +948,7 @@
           "250": 200,
           "320": 250,
           "500": 250,
-          "1000": 350
+          "1000": 400.0
         },
         "provides": [
           "games"
@@ -992,11 +987,11 @@
             "gamesIncluded": 30
           },
           "1000": {
-            "usableGB": 926,
+            "usableGB": 850,
             "gamesIncluded": 60
           },
           "2000": {
-            "usableGB": 1850,
+            "usableGB": 1700,
             "gamesIncluded": 120
           }
         }
@@ -1006,12 +1001,12 @@
         "sizes": {
           "500": {
             "usableGB": 460,
-            "price": 600,
+            "price": 900,
             "gamesIncluded": 30
           },
           "1000": {
-            "usableGB": 926,
-            "price": 800,
+            "usableGB": 850,
+            "price": 1100,
             "gamesIncluded": 60
           }
         }
@@ -1021,11 +1016,11 @@
         "sizes": {
           "500": {
             "usableGB": 460,
-            "price": 800
+            "price": 900
           },
           "1000": {
             "usableGB": 926,
-            "price": 1000
+            "price": 1100
           }
         }
       }
@@ -1115,9 +1110,9 @@
         "description": "Carga de juegos en el disco duro interno existente del cliente. Requiere GoldHEN instalado o solicitado.",
         "category": "games",
         "priceByStorage": {
-          "500": 300,
-          "1000": 400,
-          "2000": 600
+          "500": 400,
+          "1000": 600,
+          "2000": 800
         },
         "requires": [
           "goldhen"
@@ -1169,11 +1164,55 @@
     "storageOptions": {},
     "services": [
       {
+        "id": "jailbreak_install",
+        "name": "Jailbreak",
+        "description": "Instalación y configuración de Jailbreak según el firmware de la consola. Incluye verificación de compatibilidad, pruebas de activación y funcionamiento, instrucciones de uso y reactivación y recomendaciones para conservar la modificación. No incluye carga de juegos, almacenamiento adicional ni futuras actualizaciones del Jailbreak.",
+        "category": "mod",
+        "price": 500,
+        "requires": [],
+        "provides": [
+          "jailbreak"
+        ],
+        "allowsGames": false,
+        "requiresStorage": false,
+        "firmwareRequired": true,
+        "firmwareHelp": "Consulta la versión en Ajustes → Sistema → Software del sistema → Información de la consola. La compatibilidad definitiva se confirma al recibir el equipo.",
+        "firmwareOptions": [
+          {
+            "id": "fw_7_13_60",
+            "label": "7.00 - 13.60",
+            "compatible": true
+          },
+          {
+            "id": "fw_14",
+            "label": "14.XX",
+            "compatible": true,
+            "requiresAcknowledgment": true,
+            "message": {
+              "type": "warning",
+              "title": "Consideraciones de estabilidad",
+              "text": "El firmware seleccionado es compatible con el servicio de Jailbreak. Sin embargo, el método de modificación disponible para esta versión es más reciente y puede presentar fallos ocasionales durante su activación, siendo necesario realizar varios intentos.",
+              "note": "Este comportamiento no implica necesariamente una falla en la consola."
+            }
+          },
+          {
+            "id": "fw_other",
+            "label": "Otra versión",
+            "compatible": false
+          },
+          {
+            "id": "fw_unknown",
+            "label": "No conozco mi versión",
+            "compatible": false
+          }
+        ]
+      },
+      {
         "id": "full_cleaning",
         "name": "Limpieza completa",
         "description": "Limpieza interna profunda para mejorar temperaturas y rendimiento.",
         "category": "maintenance",
-        "price": 800,
+        "price": 950,
         "requires": [],
         "provides": [],
         "allowsGames": false,
@@ -1184,7 +1223,7 @@
         "name": "Revisión y diagnóstico",
         "description": "Revisión general para detectar fallas de encendido, video, disco duro o sobrecalentamiento.",
         "category": "support",
-        "price": 500,
+        "price": 600,
         "requires": [],
         "provides": [],
         "allowsGames": false,

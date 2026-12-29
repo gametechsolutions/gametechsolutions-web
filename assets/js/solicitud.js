@@ -242,6 +242,40 @@ function renderPricingBreakdown(lines) {
 RESUMEN
 ============================= */
 
+function getPS5JailbreakFirmware(ctx) {
+  if (ctx.console?.code !== "PS5" || !ctx.services?.includes("jailbreak_install")) return null;
+  const firmware = ctx.firmware;
+  return firmware?.serviceId === "jailbreak_install" ? firmware : null;
+}
+
+function getPS5FirmwareDetails(ctx) {
+  const firmware = getPS5JailbreakFirmware(ctx);
+  if (!firmware) return "";
+  return [
+    `Firmware Jailbreak PS5: ${firmware.label}`,
+    ...(firmware.warningAccepted === true ? [
+      `Advertencia de estabilidad aceptada por el cliente${firmware.warningAcceptedAt ? ` (${firmware.warningAcceptedAt})` : ""}.`,
+    ] : []),
+  ].join("\n");
+}
+
+function validatePS5Jailbreak(ctx, catalog) {
+  if (ctx.console?.code !== "PS5" || !ctx.services?.includes("jailbreak_install")) return null;
+  const service = catalog.jailbreak_install;
+  if (!service || typeof service.price !== "number" || service.price <= 0 || service.status === "coming_soon") {
+    return "El servicio de Jailbreak no está disponible en la configuración actual.";
+  }
+  const firmware = getPS5JailbreakFirmware(ctx);
+  const option = service.firmwareOptions?.find((item) => item.id === firmware?.optionId);
+  if (firmware?.compatible !== true || option?.compatible !== true || firmware.label !== option.label) {
+    return "Debes confirmar un firmware compatible para Jailbreak.";
+  }
+  if (option.requiresAcknowledgment && firmware.warningAccepted !== true) {
+    return "Debes aceptar las consideraciones de estabilidad del servicio de Jailbreak.";
+  }
+  return null;
+}
+
 function renderSummary(ctx, servicesCatalog, pricing) {
   setText("summary-console", ctx.console.name);
   setText("summary-model", ctx.model.description);
@@ -260,7 +294,11 @@ function renderSummary(ctx, servicesCatalog, pricing) {
   setText(
     "summary-services",
     ctx.services
-      .map((id) => servicesCatalog[id]?.name || id)
+      .map((id) => {
+        const name = servicesCatalog[id]?.name || id;
+        const firmware = id === "jailbreak_install" ? getPS5JailbreakFirmware(ctx) : null;
+        return firmware ? `${name} (firmware ${firmware.label}${firmware.warningAccepted === true ? "; advertencia aceptada" : ""})` : name;
+      })
       .filter(Boolean)
       .join(", "),
   );
@@ -523,7 +561,7 @@ Consola: ${ctx.console.name}
 Modelo: ${ctx.model.description}
 Servicios: ${ctx.services
       .map((id) => servicesCatalog[id]?.name || id)
-      .join(", ")}
+      .join(", ")}${getPS5FirmwareDetails(ctx) ? `\n${getPS5FirmwareDetails(ctx)}` : ""}
 Almacenamiento: ${ctx.storage?.label || "No aplica"}
 Juegos: ${ctx.games?.count || 0}
 
@@ -643,7 +681,7 @@ async function saveToAirtable(ctx) {
     model: ctx.model?.description || "",
     Serial: ctx.serial || "",
     source: "Web",
-    notes: ctx.notes || "",
+    notes: [ctx.notes || "", getPS5FirmwareDetails(ctx)].filter(Boolean).join("\n"),
 
     services: ctx.services
       .map((id) => servicesCatalog[id]?.name || id)
@@ -653,6 +691,9 @@ async function saveToAirtable(ctx) {
       ctx.services.map((id) => ({
         id,
         name: servicesCatalog[id]?.name || id,
+        ...(id === "jailbreak_install" && getPS5JailbreakFirmware(ctx)
+          ? { firmware: getPS5JailbreakFirmware(ctx) }
+          : {}),
       })),
     ),
 
@@ -803,6 +844,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   consoleData.services.forEach((s) => {
     servicesCatalog[s.id] = s; // objeto completo
   });
+
+  const jailbreakError = validatePS5Jailbreak(ctx, servicesCatalog);
+  if (jailbreakError) {
+    alert(`⚠️ ${jailbreakError}`);
+    window.location.href = "/consolas/ps5/";
+    return;
+  }
 
   const pricing = calculatePricing(ctx, consoleData);
   ctx.pricing = pricing;
