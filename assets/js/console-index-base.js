@@ -555,16 +555,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
   }
 
-  function getFirmwareSection() {
+  function getFirmwareSection(service, serviceCard) {
     let section = document.getElementById("firmwareSection");
+    const inlinePanel = CONSOLE_CONFIG.code === "PS5" &&
+      service.id === "jailbreak_install";
 
     if (!section) {
       section = document.createElement("section");
       section.id = "firmwareSection";
-      section.className = "model-variant-card card hidden";
-
-      servicesContainer.insertAdjacentElement("afterend", section);
     }
+
+    section.className = inlinePanel
+      ? "firmware-panel hidden"
+      : "model-variant-card card hidden";
+
+    // En PS5, el panel ocupa una fila propia justo después de Jailbreak.
+    const anchor = inlinePanel ? serviceCard : servicesContainer;
+    anchor.insertAdjacentElement("afterend", section);
 
     return section;
   }
@@ -577,8 +584,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     section.innerHTML = "";
   }
 
-  function renderFirmwareSelector(service, onCompatible) {
-    const section = getFirmwareSection();
+  function renderFirmwareSelector(service, serviceCard, onCompatible) {
+    const section = getFirmwareSection(service, serviceCard);
     const isGoldHEN = service.id === "goldhen_install";
     const firmwareHelp = service.firmwareHelp || (isGoldHEN
       ? "Para GoldHEN, la versión 13 solo aplica si es exactamente 13.00. Si no sabes tu versión o es mayor, selecciona “No sé / otra versión”."
@@ -931,7 +938,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           const hasCompatibleFirmware = hasConfirmedFirmware(service, currentCtx.firmware);
 
           if (!hasCompatibleFirmware) {
-            renderFirmwareSelector(service, () => {
+            renderFirmwareSelector(service, card, () => {
               selectedServices.add(service.id);
               setServiceUI(true);
 

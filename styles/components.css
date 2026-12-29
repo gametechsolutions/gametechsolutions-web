@@ -5700,3 +5700,101 @@ CONSOLE INDEX — Selector de firmware
     justify-content: center;
   }
 }
+
+/* ============================================================
+CONSOLE INDEX — Firmware PS5 como detalle de Jailbreak
+============================================================ */
+
+#servicesContainer > #firmwareSection.firmware-panel {
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 18px 20px;
+
+  display: grid;
+  gap: 10px;
+
+  border: 1px solid color-mix(in srgb,
+      var(--accent-color) 22%, var(--border));
+  border-left: 3px solid color-mix(in srgb,
+      var(--accent-color) 65%, white);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--text);
+  animation: warningFadeIn 220ms var(--ease);
+}
+
+#servicesContainer > #firmwareSection.firmware-panel.hidden {
+  display: none;
+}
+
+#firmwareSection.firmware-panel .form-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+#firmwareSection.firmware-panel .form-hint {
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+#firmwareSection.firmware-panel .global-warning {
+  margin: 2px 0 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#firmwareSection.firmware-panel #firmwareWarningAccepted {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  accent-color: var(--accent-color);
+}
+
+#firmwareSection.firmware-panel .firmware-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+#firmwareSection.firmware-panel .firmware-actions .btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+}
+
+#firmwareSection.firmware-panel #cancelFirmwareBtn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+#firmwareSection.firmware-panel .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
+@media (max-width: 520px) {
+  #servicesContainer > #firmwareSection.firmware-panel {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  #firmwareSection.firmware-panel .global-warning {
+    padding: 12px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  #firmwareSection.firmware-panel .firmware-actions {
+    grid-template-columns: 1fr;
+  }
+}
